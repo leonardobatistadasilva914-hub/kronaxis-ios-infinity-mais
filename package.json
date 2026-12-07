@@ -1,0 +1,11 @@
+{
+  "name": "kronaxis-ios-infinity-mais",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App de iPhone do Infinity Mais (casca do app). Tecnologia KRONAXIS.",
+  "dependencies": {
+    "@capacitor/cli": "9.1.0",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/ios": "9.1.0"
+  }
+}

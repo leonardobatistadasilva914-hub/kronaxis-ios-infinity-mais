@@ -1,0 +1,13 @@
+{
+  "appId": "br.com.kronaxis.infinitymais",
+  "appName": "Infinity Mais",
+  "webDir": "www",
+  "server": {
+    "url": "https://infinitycookies.kronaxis.com.br/mais/app/",
+    "allowNavigation": ["infinitycookies.kronaxis.com.br", "*.kronaxis.com.br"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F2D6AC"
+  }
+}
