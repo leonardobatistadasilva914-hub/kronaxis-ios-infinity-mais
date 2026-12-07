@@ -43,8 +43,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $P
           /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" $P || true
           # avisos no celular: AppDelegate com Firebase e permissão de avisos (aps-environment)
-          cp recursos/ios/AppDelegate.swift ios/App/App/AppDelegate.swift
-          cp recursos/ios/App.entitlements ios/App/App/App.entitlements
+          cp recursos/iphone/AppDelegate.swift ios/App/App/AppDelegate.swift
+          cp recursos/iphone/App.entitlements ios/App/App/App.entitlements
           sed -i '' 's#INFOPLIST_FILE = App/Info.plist;#INFOPLIST_FILE = App/Info.plist; CODE_SIGN_ENTITLEMENTS = App/App.entitlements;#' ios/App/App.xcodeproj/project.pbxproj
           grep -c "CODE_SIGN_ENTITLEMENTS" ios/App/App.xcodeproj/project.pbxproj
       - name: Configuração do Firebase (do Secret; só no Info.plist do app)
