@@ -15,6 +15,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             o.bundleID = Bundle.main.bundleIdentifier ?? ""
             FirebaseApp.configure(options: o)
         }
+        // pede à Apple o endereço do aparelho logo ao abrir (não mostra nada ao cliente; a permissão dos avisos é pedida pelo app)
+        application.registerForRemoteNotifications()
         return true
     }
 
