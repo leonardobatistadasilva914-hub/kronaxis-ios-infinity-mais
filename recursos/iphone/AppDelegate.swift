@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import FirebaseCore
+import FirebaseMessaging
 
 // KRONAXIS · Infinity Mais (07/12/2026): igual ao modelo do Capacitor + Firebase para os avisos no celular.
 // A configuração do Firebase vem do Info.plist (gravada na montagem a partir do Secret GOOGLE_SERVICE_INFO_PLIST).
@@ -35,6 +36,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        // entrega o endereço do aparelho (APNs) ao Firebase sem depender da troca automática de métodos
+        if FirebaseApp.app() != nil { Messaging.messaging().apnsToken = deviceToken }
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }
 
