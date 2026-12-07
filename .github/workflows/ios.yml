@@ -42,6 +42,23 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" $P
           /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $P
           /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" $P || true
+          # avisos no celular: AppDelegate com Firebase e permissão de avisos (aps-environment)
+          cp recursos/ios/AppDelegate.swift ios/App/App/AppDelegate.swift
+          cp recursos/ios/App.entitlements ios/App/App/App.entitlements
+          sed -i '' 's#INFOPLIST_FILE = App/Info.plist;#INFOPLIST_FILE = App/Info.plist; CODE_SIGN_ENTITLEMENTS = App/App.entitlements;#' ios/App/App.xcodeproj/project.pbxproj
+          grep -c "CODE_SIGN_ENTITLEMENTS" ios/App/App.xcodeproj/project.pbxproj
+      - name: Configuração do Firebase (do Secret; só no Info.plist do app)
+        env:
+          GSI: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          test -n "$GSI" || { echo "Falta o Secret GOOGLE_SERVICE_INFO_PLIST"; exit 1; }
+          F="$RUNNER_TEMP/gsi.plist"; printf '%s' "$GSI" > "$F"; plutil -lint "$F"
+          P=ios/App/App/Info.plist
+          for par in KXFirebaseAppID:GOOGLE_APP_ID KXFirebaseSenderID:GCM_SENDER_ID KXFirebaseAPIKey:API_KEY KXFirebaseProjectID:PROJECT_ID; do
+            k=${par%%:*}; v=$(/usr/libexec/PlistBuddy -c "Print :${par#*:}" "$F")
+            /usr/libexec/PlistBuddy -c "Add :$k string $v" $P
+          done
+          rm -f "$F"
       - name: Chave da Apple (temporária, apagada no fim)
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -65,6 +82,9 @@ jobs:
             MARKETING_VERSION="${{ inputs.versao }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             TARGETED_DEVICE_FAMILY=1 \
             archive | tail -40
+          APPB="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          codesign -f -s - --entitlements App/App.entitlements "$APPB"
+          codesign -d --entitlements - "$APPB" 2>/dev/null | grep -c aps-environment
           printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
             '<plist version="1.0"><dict>' \
@@ -75,6 +95,11 @@ jobs:
             '<key>manageAppVersionAndBuildNumber</key><false/>' \
             '</dict></plist>' > "$RUNNER_TEMP/export.plist"
           plutil -lint "$RUNNER_TEMP/export.plist"
+          # conferência: exporta uma cópia local e confere se a permissão de avisos foi junto na assinatura de loja
+          sed 's#<string>upload</string>#<string>export</string>#' "$RUNNER_TEMP/export.plist" > "$RUNNER_TEMP/export-local.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export-local.plist" -exportPath "$RUNNER_TEMP/local" $AUTH | tail -5
+          (cd "$RUNNER_TEMP/local" && unzip -q -o *.ipa && codesign -d --entitlements - Payload/App.app 2>&1 | grep -A1 aps-environment)
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" $AUTH | tail -40
       - name: Apagar a chave
